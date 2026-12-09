@@ -1,102 +1,50 @@
-# Sentiment-app : dépôt du binôme
+# Sentiment-app
 
-**Version 0.7.0 · TP6 Docker et TP7 RAG local.** Installation Windows, génération du modèle et lancement de Streamlit : [DEMARRAGE.md](DEMARRAGE.md).
+Sentiment-app analyse des avis clients en français, un par un ou par fichier, depuis une interface Streamlit reliée à une API FastAPI. Le classifieur renvoie un sentiment positif ou négatif. Si son score est inférieur à 0,60, l’API renvoie `INDETERMINE`.
 
-Application fil rouge du cours *Développement et Déploiement d'applications intelligentes*.
-Ce dépôt est enrichi chaque semaine. La semaine 1 pose le cadrage du projet et l'environnement de travail ; aucun élément n'est supprimé par la suite.
+La version **0.7.0** propose aussi un onglet **Documents du cours**. Il permet de poser une question en français et de retrouver les passages du cours qui justifient la réponse.
 
-## Composition du binôme
+Projet du cours *Développement et Déploiement d'applications intelligentes*, réalisé par [Mehdi Benjelloun](https://github.com/mehdibn09) et [Oussama Kamil](https://github.com/oussamak05), groupe G2.
 
-| Rôle | Nom | Identifiant GitHub | Contribution de la semaine - (en cours) |
-| --- | --- | --- | --- |
-| Membre A | Mehdi Benjelloun | [@mehdibn09](https://github.com/mehdibn09) | Cadrage des trois cas d'usage et préparation de l'environnement |
-| Membre B | Oussama Kamil | [@oussamak05](https://github.com/oussamak05)  | Cadrage et validation de l'environnement |
+## Lancer l’analyse de sentiment avec Docker (TP6)
 
-## Structure du dépôt
+Sous Windows, installer Python 3.11 et démarrer Docker Desktop en mode conteneurs Linux. Depuis la racine du dépôt, ouvrir PowerShell et entraîner le modèle de démonstration. Le script crée le fichier `models/sentiment.joblib`, que l’API charge au démarrage.
 
-```text
-sentiment-app/
-├── README.md, MARCHE-A-SUIVRE.md, TP1-ENONCE.md, TESTS.md, AIDE-GIT.md, DEPANNAGE.md
-├── Makefile              # raccourcis (optionnel)
-├── requirements.txt      # dépendances du semestre, versions figées
-├── requirements-dev.txt  # outils de qualité du TP4 (ruff, mypy, couverture)
-├── .gitignore, .env.example, .editorconfig, pytest.ini
-├── .vscode/              # interpréteur et tests préconfigurés
-├── data/                 # jeux de données (versionnés avec DVC à partir de la semaine 7)
-├── models/               # modèles entraînés (exclus de Git)
-├── app/                  # dossier du kit TP1 (vide, conservé)
-├── api/                  # API FastAPI : schémas, modèle, abstention (semaines 3 et 4)
-├── src/                  # entraînement, prédiction, évaluation, courbe du seuil, jeu d'or (semaines 2 et 4)
-├── ui/                   # interface Streamlit, client de l'API (semaines 3 et 5)
-├── tests/                # pytest : 38 tests en semaine 1, puis API, limites, intégration, jeu d'or, interface
-├── scripts/              # installation, diagnostic, création de fiche, initialisation du dépôt, clone de vérification
-├── notebooks/            # variante Colab du TP1
-└── docs/cadrage/         # fiches de cadrage, exemple corrigé, grille de décision, banque de cas
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[ui]"
+.\.venv\Scripts\python.exe src/make_demo.py
+.\.venv\Scripts\python.exe src/train.py
 ```
 
-## Démarrage rapide
+Préparer la configuration locale et lancer les services.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate        # Windows PowerShell : .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+docker compose up --build --wait
 ```
 
-Vérifiez ensuite l'installation :
+Avec les ports par défaut, ouvrir [Streamlit](http://localhost:8501) et saisir « Livraison rapide, produit conforme » dans l’onglet **Un avis**. La [documentation interactive de l’API](http://localhost:8000/docs) permet de tester les routes directement. Pour arrêter les services, exécuter `docker compose down`.
 
-```bash
-python scripts/check_setup.py    # diagnostic détaillé : versions, dossiers, Git, fiches
-pytest -q                        # mêmes contrôles, exécutés sous forme de tests
-```
+## Interroger les documents du cours (TP7)
 
-**Au premier lancement, `pytest` affiche `3 failed, 31 passed, 4 skipped`. Ce résultat est attendu.** Les trois échecs correspondent aux fiches de cadrage encore vides ; les quatre tests ignorés ne s'activeront qu'une fois le dépôt Git initialisé. En fin de TP, la même commande doit afficher `38 passed`.
+Le projet découpe les fichiers Markdown de `data/corpus/` en passages, calcule leurs représentations avec Granite et les indexe dans ChromaDB. Pour chaque question, Ollama génère une réponse à partir des passages retrouvés. L’application vérifie les extraits cités et peut s’abstenir lorsque les sources sont insuffisantes.
 
-Les scripts `scripts/setup.sh` (Linux, macOS, Git Bash) et `scripts/setup.ps1` (Windows) réalisent l'installation et le diagnostic en une seule commande.
+Après avoir préparé le modèle de sentiment, arrêter la pile Docker pour libérer le port 8000. Suivre la section **Lancer le TP7 sur le poste** du [guide Windows](DEMARRAGE.md) pour télécharger les modèles, créer l’index et démarrer l’API locale avec `RAG_ENABLED=1`.
 
-## Raccourcis
+Dans **Documents du cours**, essayer « Quel service Compose héberge le classifieur ? ». La même question peut être envoyée à `POST /v1/rag/ask`. Le [jeu d’évaluation](data/eval/questions.jsonl) contient 17 questions pour évaluer la recherche, les citations et l’abstention.
 
-Sous Linux, macOS et Git Bash, un `Makefile` évite de saisir les commandes complètes :
+## Reproduire le parcours MLOps (TP5)
 
-```bash
-make setup          # environnement virtuel, dépendances, diagnostic
-make check          # diagnostic seul
-make test           # exécution des 38 tests
-make test-cadrage   # exécution des 12 tests relatifs aux fiches
-make verif URL=https://github.com/<organisation>/sentiment-app.git
-make exemple-ml     # entraîne le modèle d'exemple (facultatif)
-make help           # liste complète des commandes
-```
+Le parcours TP5 entraîne un modèle à trois classes (`positif`, `negatif`, `neutre`). DVC reproduit le pipeline et MLflow suit les expériences et la promotion du modèle. Les données et les modèles de ce parcours se trouvent dans `data/tp5/` et `models/tp5/`. Les commandes figurent dans le [guide TP5](TP5-MLOPS.md) et les résultats dans le [rapport MLOps](RAPPORT.md).
 
-## Documentation
+## Documentation et vérifications
 
-| Fichier | Usage |
+| Objectif | Ressource |
 | --- | --- |
-| `MARCHE-A-SUIVRE.md` | Guide à suivre en séance : huit étapes, huit contrôles et les résultats attendus |
-| `TP1-ENONCE.md` | Énoncé du TP : objectifs, livrables et grille de notation |
-| `TESTS.md` | Démarche de test détaillée et description des trois états de référence |
-| `AIDE-GIT.md` | Commandes Git utilisées dans le TP et résolution d'un conflit |
-| `DEPANNAGE.md` | Solutions aux problèmes courants |
-| `docs/cadrage/GRILLE-DE-DECISION.md` | Support de la partie A pour renseigner les fiches de cadrage |
-| `exemples/README.md` | À consulter après le TP : aperçu des travaux des semaines 2 et 5 |
-
-
-## Extension TP5 — MLflow 3 et DVC
-
-Le document `TP5_complet.pdf` ajoute un parcours MLOps à trois classes :
-`positif`, `negatif`, `neutre`. Le [guide TP5](TP5-MLOPS.md) décrit l’installation,
-le versionnement DVC, les expériences MLflow, la promotion et les commandes Windows.
-Les mesures de validation figurent dans [RAPPORT.md](RAPPORT.md).
-
-```bash
-python -m pip install -r requirements-tp5.txt
-python src/make_demo.py --tp5
-dvc repro
-python src/promote.py
-python src/predict.py --tp5 --registre "Excellent produit, je recommande."
-```
-
-Le mode `--tp5` utilise `data/tp5/` et `models/tp5/`. Le modèle binaire,
-l’API et l’interface Streamlit conservent leur fonctionnement antérieur.
-Dans ce parcours, `neutre` est une classe ; `INDETERMINE` reste une décision
-d’abstention propre à l’API binaire. Le TP5 historique consacré à Streamlit
-reste documenté dans ses fichiers d’origine.
+| Installer l’application, lancer les services et reproduire les évaluations | [Guide de démarrage](DEMARRAGE.md) |
+| Comprendre le modèle de sentiment, ses performances et ses limites | [Fiche modèle](docs/fiche-modele.md) |
+| Reproduire les contrôles Docker et consulter les mesures du TP6 | [Protocole Windows](docs/consignes/tp6/TP6_marche_a_suivre_WINDOWS.md) · [Rapport TP6](docs/RAPPORT_TP6.md) |
+| Évaluer la recherche documentaire et consulter les mesures du TP7 | [Protocole TP7](docs/consignes/tp7/TP7_marche_a_suivre.md) · [Rapport TP7](docs/RAPPORT_TP7.md) |
+| Consulter les contrôles automatiques du paquet Python, de Docker et du RAG | [GitHub Actions](https://github.com/mehdibn09/Sentiment-app/actions/workflows/ci.yml) |
+| Retrouver le cadrage initial et les guides pratiques | [Fiches de cadrage](docs/cadrage/) · [Guide TP1](MARCHE-A-SUIVRE.md) · [Aide Git](AIDE-GIT.md) · [Dépannage](DEPANNAGE.md) |
