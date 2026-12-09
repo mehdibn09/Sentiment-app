@@ -134,7 +134,7 @@ Le modèle de démonstration utilise **192 avis synthétiques distincts** après
 
 Le jeu synthétique peut surestimer les performances sur des avis réels. L’audit montre une baisse d’exactitude sur les avis qui contiennent un retournement, comme « bon produit, mais livraison décevante ». Le score de confiance reste non calibré. Le projet fournit des scripts d’explicabilité et d’audit des biais pour examiner ces erreurs. [Fiche modèle](docs/fiche-modele.md) · [Explicabilité](src/expliquer.py) · [Audit](src/biais.py)
 
-Pour le RAG, le jeu de 17 questions sert à mesurer le rappel de recherche, la validité des citations et l’abstention hors corpus. Une citation vérifiable ancre la réponse dans un document dont la qualité reste à contrôler. Les mesures de latence et de génération avec Ollama figurent parmi les relevés à compléter. [Jeu d’évaluation](data/eval/questions.jsonl) · [Rapport TP7](docs/RAPPORT_TP7.md)
+Pour le RAG, le jeu de 17 questions sert à mesurer le rappel de recherche, la validité des citations et l’abstention hors corpus. Une citation vérifiable ancre la réponse dans un document dont la qualité reste à contrôler. Sur le jeu de démonstration, le rappel@4 vaut 1,00. Le modèle produit une citation attendue pour 3 questions du cours sur 11 et s’abstient sur les 6 questions hors corpus. Le rapport détaille aussi les latences et les essais de nettoyage des sources. [Jeu d’évaluation](data/eval/questions.jsonl) · [Rapport TP7](docs/RAPPORT_TP7.md)
 
 ## Structure du dépôt
 
@@ -163,4 +163,4 @@ Le modèle entraîné, la base ChromaDB locale et les fichiers de configuration 
 | 6 | Paquet Python et déploiement avec Docker Compose | [Rapport TP6](docs/RAPPORT_TP6.md) · [Protocole Windows](docs/consignes/tp6/TP6_marche_a_suivre_WINDOWS.md) |
 | 7 | Recherche documentaire locale avec Granite, ChromaDB et Ollama | [Rapport TP7](docs/RAPPORT_TP7.md) · [Protocole TP7](docs/consignes/tp7/TP7_marche_a_suivre.md) |
 
-La CI vérifie le paquet Python, la conformité Docker et les tests de recherche documentaire. Les protocoles détaillent les mesures et les contrôles à reproduire sur le poste. [GitHub Actions](https://github.com/mehdibn09/Sentiment-app/actions) · [Journal du projet](docs/journal-tp1-tp6.md)
+La CI vérifie le paquet Python, les services Docker, la recherche documentaire et la reproduction du pipeline DVC jusqu’à une prédiction depuis le registre MLflow. Le workflow **Mesures TP6 et TP7** reproduit les benchmarks Docker et les essais Ollama et publie les sorties brutes. [GitHub Actions](https://github.com/mehdibn09/Sentiment-app/actions) · [Journal du projet](docs/journal-tp1-tp6.md)
