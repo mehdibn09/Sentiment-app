@@ -147,3 +147,27 @@ jobs:
           name: couverture-api
           path: coverage.xml
           if-no-files-found: ignore
+
+  docker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-api.txt pandas pytest
+      - run: python src/make_demo.py && python src/train.py
+      - run: cp .env.example .env && python -m pytest -q tests/test_tp6_conformite.py
+      - run: python scripts/smoke_test.py
+
+  rag:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install -e ".[rag]" pytest
+      - run: python -c "from rag.index import Embedder; Embedder()"
+      - run: HF_HUB_OFFLINE=1 python -m pytest -q tests/test_rag.py

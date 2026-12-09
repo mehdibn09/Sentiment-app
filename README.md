@@ -1,5 +1,7 @@
 # Sentiment-app : dépôt du binôme
 
+**Version 0.7.0 · TP6 Docker et TP7 RAG local.** Installation Windows, génération du modèle et lancement de Streamlit : [DEMARRAGE.md](DEMARRAGE.md).
+
 Application fil rouge du cours *Développement et Déploiement d'applications intelligentes*.
 Ce dépôt est enrichi chaque semaine. La semaine 1 pose le cadrage du projet et l'environnement de travail ; aucun élément n'est supprimé par la suite.
 

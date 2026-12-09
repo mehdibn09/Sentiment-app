@@ -1,7 +1,7 @@
 # Fiche modèle — Sentiment-app
 
 ## Identité du modèle
-Sentiment-app 0.6.0, réalisé par Mehdi Benjelloun et Oussama Kamil. Pipeline TF-IDF (unigrammes et bigrammes, min_df=2) et régression logistique équilibrée ; graine 42. Modèle local : models/sentiment.joblib.
+Sentiment-app 0.7.0, réalisé par Mehdi Benjelloun et Oussama Kamil. Pipeline TF-IDF (unigrammes et bigrammes, min_df=2) et régression logistique équilibrée ; graine 42. Modèle local : models/sentiment.joblib.
 
 ## Usage prévu
 Démonstration pédagogique de classification binaire d'avis clients en français. L'API et l'interface facilitent un premier tri, soumis à une vérification humaine en cas d'incertitude.

@@ -58,3 +58,9 @@ models/tp5/*.joblib
 .ruff_cache/
 .hypothesis/
 coverage.xml
+
+.env.*
+!.env.example
+!.env.rag.example
+data/chroma/
+*.bundle

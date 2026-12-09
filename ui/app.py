@@ -6,6 +6,7 @@ elle n'importe jamais predict() ni le fichier .joblib.
 """
 import client
 import graphiques
+import httpx
 import pandas as pd
 import streamlit as st
 
@@ -187,7 +188,7 @@ BADGES = {
     "INDETERMINE": ("badge-warning", "⚠️"),
 }
 
-onglet_avis, onglet_lot, onglet_aide = st.tabs(["🔍 Un avis", "📁 Un fichier d'avis", "📖 Documentation"])
+onglet_avis, onglet_lot, onglet_aide, onglet_cours = st.tabs(["🔍 Un avis", "📁 Un fichier d'avis", "📖 Documentation", "Documents du cours"])
 
 with onglet_avis:
     st.markdown('<div class="custom-card">', unsafe_allow_html=True)
@@ -276,3 +277,21 @@ with onglet_aide:
         """
     )
     st.markdown('</div>', unsafe_allow_html=True)
+
+with onglet_cours:
+    st.subheader("Interroger les documents du cours")
+    question = st.text_input("Question sur le cours", max_chars=500)
+    if st.button("Rechercher dans le cours", disabled=len(question.strip()) < 3):
+        try:
+            resultat = session.post("/v1/rag/ask", json={"question": question.strip()}, timeout=260)
+            if resultat.status_code == 503:
+                st.info("Activez le RAG local en suivant DEMARRAGE.md.")
+            else:
+                resultat.raise_for_status()
+                reponse = resultat.json()["answer"]
+                st.write(reponse["reponse"])
+                for citation in reponse["citations"]:
+                    st.caption(f"{citation['source']} · {citation['section']}")
+                    st.text(citation["extrait"])
+        except httpx.HTTPError as erreur:
+            st.error(f"Impossible de joindre le service documentaire. {erreur}")

@@ -10,3 +10,10 @@ include MLproject python_env.yaml params.yaml dvc.yaml dvc.lock TP5-MLOPS.md RAP
 recursive-exclude data/tp5 *.csv
 recursive-exclude models *.joblib
 include .gitignore .dvcignore .dvc/config .dvc/.gitignore data/tp5/.gitignore data/tp5/*.dvc
+include Dockerfile .dockerignore docker-compose.yml .env.example .env.rag.example outils_tp7.ps1 verif_tp7.py DEMARRAGE.md
+recursive-include etapes Dockerfile.*
+include ui/Dockerfile
+recursive-include scripts *.py *.sh *.ps1
+recursive-include data/corpus *.md
+recursive-include data/eval *.jsonl
+recursive-include pieges *.md

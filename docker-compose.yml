@@ -1,0 +1,37 @@
+services:
+  api:
+    build: .
+    environment:
+      MODEL_PATH: ${MODEL_PATH:-/models/sentiment.joblib}
+      UVICORN_LOG_LEVEL: ${UVICORN_LOG_LEVEL:-info}
+    volumes:
+      - ./models:/models:ro
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+  ui:
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
+    environment:
+      API_URL: http://api:8000
+      PYTHONPATH: /app
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${UI_PORT:-8501}:8501"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.4.0
+    profiles: [tracking]
+    command: mlflow server --host 0.0.0.0 --port 5000 --backend-store-uri sqlite:////tracking/mlflow.db --artifacts-destination /tracking/artifacts
+    volumes:
+      - suivi:/tracking
+    ports:
+      - "127.0.0.1:${MLFLOW_PORT:-5000}:5000"
+volumes:
+  suivi:

@@ -4,12 +4,14 @@ Lancer : uvicorn api.main:app --reload
 Doc    : http://localhost:8000/docs
 """
 import logging
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.model import MODELE, charger_modele, load_model
+from api.rag_router import router as rag_router
 from api.schemas import HealthResponse, PredictRequest, PredictResponse
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -24,7 +26,11 @@ async def lifespan(app: FastAPI):
     logger.info("Démarrage de l'API...")
     app.state.model = load_model(MODELE)
     logger.info("Modèle chargé avec succès : %s", app.state.model.model_name)
+    if os.getenv("RAG_ENABLED") == "1":
+        from rag.generate import RagPipeline
+        app.state.rag = RagPipeline()
     yield
+    app.state.rag = None
     logger.info("Arrêt de l'API")
 
 
@@ -34,6 +40,8 @@ app = FastAPI(
     version="1.1.0",
     lifespan=lifespan,
 )
+
+app.include_router(rag_router)
 
 # CORS : indispensable pour un frontend web (TP5). En production, lister les domaines autorisés.
 app.add_middleware(
@@ -78,7 +86,7 @@ async def predict(request: PredictRequest):
     except Exception:
         logger.exception("Erreur lors de la prédiction")
         raise HTTPException(status_code=500, detail="Erreur interne du serveur") from None
-    logger.info("predict: %r -> %s (%.2f)", request.text[:50], result["label"], result["score"])
+    logger.info("predict: %s (%.2f)", result["label"], result["score"])
     return result
 
 

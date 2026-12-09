@@ -1,0 +1,14 @@
+.git
+.venv
+.env
+.env.*
+__pycache__
+**/__pycache__
+*.pyc
+models
+data
+.dvc
+mlruns
+mlartifacts
+dist
+build

@@ -10,7 +10,8 @@ from typing import TypedDict
 from api.schemas import Etiquette
 from sentiment_app import predict as tp2
 
-MODELE = tp2.MODELE
+MODEL_PATH = tp2.chemin_modele()
+MODELE = MODEL_PATH
 charger_modele = tp2.charger_modele
 
 SEUIL_ABSTENTION = 0.60
