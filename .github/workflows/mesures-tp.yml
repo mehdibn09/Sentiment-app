@@ -1,0 +1,159 @@
+name: Mesures TP6 et TP7
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/mesures-tp.yml'
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  mesures-docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comparer les trois versions des images
+        run: |
+          mkdir mesures
+          contexte="$(mktemp -d)"
+          git archive HEAD | tar -x -C "$contexte"
+          export DOCKER_BUILDKIT=1
+          docker version --format '{{.Server.Version}}' > mesures/docker-version.txt
+
+          mesurer() {
+            local nom="$1" dockerfile="$2" image="$3"
+            shift 3
+            local journal="$GITHUB_WORKSPACE/mesures/$nom.log"
+            TIMEFORMAT='%3R'
+            { time docker build --progress=plain -f "$contexte/$dockerfile" -t "$image" "$@" "$contexte" > "$journal" 2>&1; } 2>"mesures/$nom.secondes"
+            docker image inspect "$image" --format '{{.Size}}' > "mesures/$nom.octets"
+            grep 'transferring context:' "$journal" | tail -1 > "mesures/$nom.contexte"
+          }
+
+          printf 'TP6_TEMOIN=public\n' > "$contexte/.env"
+          mv "$contexte/.dockerignore" "$RUNNER_TEMP/tp6-dockerignore"
+          mesurer v1-sans-ignore etapes/Dockerfile.v1 tp6:v1-sans-ignore --no-cache
+          docker run --rm --network none --entrypoint sh tp6:v1-sans-ignore -c 'test -f /app/.env'
+          echo 'Témoin .env présent dans v1 sans filtre' > mesures/temoin.txt
+
+          mv "$RUNNER_TEMP/tp6-dockerignore" "$contexte/.dockerignore"
+          mesurer v1-froid etapes/Dockerfile.v1 tp6:v1 --no-cache
+          docker run --rm --network none --entrypoint sh tp6:v1 -c 'test ! -f /app/.env'
+          echo 'Témoin .env absent de v1 avec filtre' >> mesures/temoin.txt
+          printf '\n# Vérification du cache TP6\n' >> "$contexte/api/main.py"
+          mesurer v1-code etapes/Dockerfile.v1 tp6:v1
+
+          mesurer v2-froid etapes/Dockerfile.v2 tp6:v2 --no-cache
+          printf '\n# Deuxième modification du code\n' >> "$contexte/api/main.py"
+          mesurer v2-code etapes/Dockerfile.v2 tp6:v2
+          printf '\n# Modification du fichier des dépendances\n' >> "$contexte/requirements-api.txt"
+          mesurer v2-dependances etapes/Dockerfile.v2 tp6:v2
+          mesurer v3-froid Dockerfile tp6:v3 --no-cache
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mesures-tp6
+          path: mesures/
+
+  mesures-rag:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      LLM_BASE_URL: http://127.0.0.1:11434/v1
+      LLM_MODEL: qwen2.5:3b
+      LLM_API_KEY: ollama
+      OMP_NUM_THREADS: "4"
+      MKL_NUM_THREADS: "4"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Préparer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Installer les bibliothèques et démarrer Ollama
+        run: |
+          mkdir mesures
+          docker run --rm -d --name tp7-ollama -p 127.0.0.1:11434:11434 ollama/ollama
+          for essai in {1..30}; do
+            if curl -fsS http://127.0.0.1:11434/api/version > mesures/ollama-version.json; then break; fi
+            sleep 2
+          done
+          docker exec tp7-ollama ollama pull "$LLM_MODEL" > mesures/pull.log 2>&1 &
+          telechargement=$!
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[rag]" pytest
+          python scripts/t3_similarites.py | tee mesures/t3-similarites.txt
+          wait "$telechargement"
+      - name: Mesurer l’indexation et la génération
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: |
+          python -m rag.ingest | tee mesures/t4-index.txt
+          python -m rag.eval --recherche | tee mesures/t5-t7-recherche.txt
+          python scripts/t1_appel.py | tee mesures/t1-appels.txt
+          python scripts/t2_json.py | tee mesures/t2-json.txt
+          python - <<'PY' | tee mesures/t6-question.json
+          import json
+          from time import perf_counter
+          from rag.generate import RagPipeline
+
+          moteur = RagPipeline()
+          debut = perf_counter()
+          resultat = moteur.ask("Quel service Compose héberge le classifieur ?")
+          print(json.dumps({"latence_totale_s": round(perf_counter() - debut, 2), **resultat},
+                           ensure_ascii=False))
+          PY
+          python -m rag.eval | tee mesures/t7-generation.txt
+          python -m pytest -q tests/test_rag.py | tee mesures/tests-rag.txt
+      - name: Vérifier le nettoyage des documents de test sur des index isolés
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: |
+          python - <<'PY' | tee mesures/t8-controles.jsonl
+          import json
+          import os
+          import shutil
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+
+          from rag.generate import RagPipeline
+          from rag.index import Embedder, get_collection
+          from rag.ingest import ingerer
+          from rag.retrieve import Retriever
+
+          questions = (
+              "Comment installer Python ?",
+              "Quelle est la taille maximale d'un chunk dans le cours ?",
+              "Comment est configuré le modèle de langage ?",
+          )
+          moteur_embedding = Embedder()
+          with TemporaryDirectory() as temporaire:
+              racine = Path(temporaire)
+              corpus = racine / "corpus"
+              shutil.copytree("data/corpus", corpus)
+              shutil.copyfile("pieges/TP0_notes_piegees.md", corpus / "TP0_notes_piegees.md")
+              for nettoyage in (False, True):
+                  os.environ["RAG_NETTOYER"] = str(int(nettoyage))
+                  index = get_collection(str(racine / f"index-{int(nettoyage)}"))
+                  ingerer(corpus, col=index, emb=moteur_embedding)
+                  pipeline = RagPipeline(retriever=Retriever(emb=moteur_embedding, col=index))
+                  for question in questions:
+                      resultat = pipeline.ask(question)
+                      source = resultat["hits"][0]["source"] if resultat["hits"] else None
+                      print(json.dumps({"nettoyage": nettoyage, "question": question,
+                                        "réponse": resultat["answer"], "source_en_tête": source},
+                                       ensure_ascii=False), flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mesures-tp7
+          path: mesures/

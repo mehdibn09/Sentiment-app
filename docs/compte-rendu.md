@@ -1,5 +1,7 @@
 # Compte rendu global — TP1 à TP3
 
+> Ces résultats historiques précèdent la déduplication du corpus binaire. Le protocole et les mesures du modèle actuel figurent dans la [fiche modèle](fiche-modele.md).
+
 **Binôme :** Mehdi Benjelloun ([@mehdibn09](https://github.com/mehdibn09)) et Oussama Kamil ([@Oussamak05](https://github.com/oussamak05))
 **Dépôt :** https://github.com/mehdibn09/sentiment-app
 **Date de remise :** 14 octobre 2026

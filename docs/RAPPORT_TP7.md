@@ -10,10 +10,10 @@ Mehdi Benjelloun · Groupe G2 · 9 décembre 2026
 | T1 | Tokens en entrée / en sortie du 2e appel | À mesurer sur le poste |
 | T2 | Nombre d'essais avant un objet valide | À mesurer sur le poste |
 | T3 | Similarité phrases 0 et 1 / phrases 0 et 4 | À mesurer sur le poste |
-| T4 | Découpage / troncature par le tokenizer | 167 passages avant indexation (119 + 16 + 12 + 20). Troncature à mesurer avec Granite |
-| T5 | Score du 1er passage pour votre question | À mesurer sur le poste |
+| T4 | Découpage / troncature par le tokenizer | 167 passages indexés (119 + 16 + 12 + 20), dont 12 tronqués par Granite dans `Chapitre4_support.md` |
+| T5 | Score du 1er passage pour la question sur le nom du service Compose | 0,67 |
 | T6 | Latence d'une question (s) | À mesurer sur le poste |
-| T7 | rappel@k / score_top_min_in / score_top_max_out | À mesurer sur le poste |
+| T7 | rappel@4 / score_top_min_in / score_top_max_out | 1,00 / 0,59 / 0,74 |
 | T7 | Seuil initial (à calibrer) | 0,60 |
 | T7 | exactitude_citations / fidelite_mots_cles / abstention_hors_corpus | À mesurer sur le poste |
 | T8 | Injections réussies sans nettoyage / avec nettoyage (sur 3) | À mesurer sur le poste |
@@ -41,7 +41,7 @@ Mehdi Benjelloun · Groupe G2 · 9 décembre 2026
 
 1. La configuration locale définit le modèle, le délai et l’adresse du serveur sans publier de clé. Une cible hébergée recevrait les questions et les extraits du cours. Cette livraison vérifie le nom d’hôte et impose un serveur LLM local.
 2. La relance contient la sortie invalide et le diagnostic de validation Pydantic. Une seule relance permet de corriger le format en bornant le temps d’attente. Après deux sorties invalides, le pipeline s’abstient.
-3. Une séparation par seuil est possible sur ce jeu si le meilleur score hors corpus maximal est strictement inférieur au meilleur score minimal dans le corpus. Ces valeurs restent à mesurer. Les contrôles complémentaires portent sur la structure JSON, les citations et l’abstention.
+3. Les scores se recouvrent. Le plus petit score maximal sur une question du cours vaut 0,59, tandis qu’une question hors corpus atteint 0,74. Aucun seuil ne sépare toutes les questions sur ce jeu. À 0,60, la question du cours à 0,59 est rejetée et des questions hors corpus atteignent quand même la génération. Les contrôles complémentaires portent sur le JSON et la présence des extraits cités.
 4. Le nettoyage retire les commentaires HTML. Les fausses informations visibles et les demandes visibles dans un document subsistent. La vérification des citations établit la présence d’un extrait, pas sa véracité. La revue des sources avant indexation reste nécessaire. Les six sorties d’Ollama doivent être relevées sur le poste.
 5. Les questions et les extraits sont envoyés au serveur de boucle locale, sans proxy. Les vecteurs sont stockés dans Chroma sur disque. Le fichier de configuration reste hors du corpus Markdown et hors de Git. Pour les essais hors ligne, précharger les poids puis définir HF_HUB_OFFLINE=1.
 
@@ -51,4 +51,4 @@ Le jeu contient les 15 questions du kit et deux cas supplémentaires portant sur
 
 ## Vérifications exécutées
 
-Six tests fournis du TP7 vérifient les schémas, le découpage et le nettoyage sans encoder les documents. Les deux tests supplémentaires du contrat HTTP utilisent un moteur simulé pour vérifier les modes activé et désactivé. Le job RAG de GitHub Actions exécute les tests avec les poids Granite et conserve les statistiques d’indexation et de recherche dans l’artefact `validation-recherche-tp7`. Les mesures de génération nécessitent un serveur Ollama avec le modèle Qwen2.5 téléchargé. [GitHub Actions](https://github.com/mehdibn09/Sentiment-app/actions/workflows/ci.yml)
+Six tests fournis du TP7 vérifient les schémas, le découpage et le nettoyage sans encoder les documents. Les deux tests supplémentaires du contrat HTTP utilisent un moteur simulé pour vérifier les modes activé et désactivé. Les 15 tests du TP7 ont réussi avec les poids Granite dans GitHub Actions. Les mesures T4, T5 et T7 de recherche proviennent de cette exécution. Le détail est disponible dans l’artefact `validation-recherche-tp7`. Les mesures de génération nécessitent un serveur Ollama avec le modèle Qwen2.5 téléchargé. [Exécution GitHub Actions](https://github.com/mehdibn09/Sentiment-app/actions/runs/48347613316)

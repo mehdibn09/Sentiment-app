@@ -2,27 +2,27 @@
 
 Mehdi Benjelloun · Groupe G2 · 9 décembre 2026
 
-Remplissez ce fichier au fil du TP (contrôles T3 à T12). Les valeurs servent à répondre aux questions de la fin.
+Relevés des contrôles T3 à T12. Les mesures locales utilisent une copie archivée du dépôt sous Docker Desktop, moteur 29.10.1. Le test de présence de `.env` utilise un fichier factice contenant uniquement un témoin public. Les temps à froid incluent les téléchargements de dépendances et dépendent du réseau. Le contexte envoyé correspond à la ligne de transfert BuildKit de chaque exécution. BuildKit peut réutiliser des fichiers déjà transférés, ce qui limite la comparaison directe des volumes.
 
 ## 1. Mesures
 
 | Mesure | Valeur | Contrôle |
 |---|---|---|
-| Contexte envoyé à Docker, build v1 sans .dockerignore | Non mesuré sur Docker | T3 |
-| Contexte envoyé à Docker, build v1 avec .dockerignore | Non mesuré sur Docker | T3 |
-| Fichier .env visible dans l'image v1 construite sans .dockerignore (oui/non) | Non mesuré sur Docker | T3 |
-| Taille de l'image v1 | Non mesuré sur Docker | T4 |
-| Temps de build v1 à froid (s) | Non mesuré sur Docker | T4 |
-| Temps de build v1 après modification de api/main.py (s) | Non mesuré sur Docker | T4 |
+| Contexte envoyé à Docker, build v1 sans .dockerignore | 2,07 Mo | T3 |
+| Contexte envoyé à Docker, build v1 avec .dockerignore | 8,37 Ko | T3 |
+| Fichier .env visible dans l'image v1 construite sans .dockerignore | Oui, fichier témoin vérifié dans `/app/.env` | T3 |
+| Taille de l'image v1 avec .dockerignore | 606 400 684 octets | T4 |
+| Temps de build v1 à froid | 249,97 s (133,83 s pour le build sans filtre) | T4 |
+| Temps de build v1 après modification de api/main.py | 702,50 s | T4 |
 | Taille de l'image v2 | Non mesuré sur Docker | T5 |
 | Temps de build v2 à froid (s) | Non mesuré sur Docker | T5 |
 | Temps de build v2 après modification de api/main.py (s) | Non mesuré sur Docker | T5 |
 | Temps de build v2 après modification de requirements-api.txt (s) | Non mesuré sur Docker | T5 |
-| Taille de l'image v3 (multi-étapes) | Non mesuré sur Docker | T7 |
+| Taille de l'image v3 (multi-étapes) | 430 192 165 octets dans GitHub Actions | T7 |
 
 ## 2. Test de réception
 
-Le job Docker de GitHub Actions lance le test de réception, vérifie la configuration Compose et conserve les sorties dans l’artefact `validation-tp6`. La comparaison des contextes v1, des temps à froid et de la réutilisation du cache doit être reproduite dans les mêmes conditions. [GitHub Actions](https://github.com/mehdibn09/Sentiment-app/actions/workflows/ci.yml)
+Les neuf contrôles de réception ont réussi dans GitHub Actions. L’API et Streamlit sont opérationnels, un texte vide est refusé (422), l’API tourne avec l’UID 10001 et son image finale est dépourvue de fichier `.env`. Le relevé est disponible dans l’artefact `validation-tp6`. La comparaison des contextes v1, des temps à froid et de la réutilisation du cache doit être reproduite dans les mêmes conditions. [Exécution GitHub Actions](https://github.com/mehdibn09/Sentiment-app/actions/runs/48347613316)
 
 ## 3. Réponses aux questions
 

@@ -1,5 +1,7 @@
 # Semaine 4 : tests approfondis et qualité du code (notes du binôme)
 
+> Ces résultats historiques précèdent la déduplication du corpus binaire. Le protocole et les mesures du modèle actuel figurent dans la [fiche modèle](fiche-modele.md).
+
 > Deux pages maximum. Seuls les chiffres issus de nos propres exécutions sont admis.
 > Modèle : jeu de démonstration (290 avis, `python src/make_demo.py` puis `python src/train.py`), scikit-learn 1.5.2.
 
