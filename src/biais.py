@@ -16,11 +16,10 @@ from pathlib import Path
 
 import joblib
 import numpy as np
-from sklearn.model_selection import train_test_split
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # pour importer api.model
 from api.model import SEUIL_ABSTENTION  # noqa: E402
-from train import GRAINE, MODELE, charger  # noqa: E402
+from train import MODELE, charger, decouper  # noqa: E402
 
 CONNECTEURS = ("mais", "sauf que", "avant que", "puis", "pourtant", "cependant", "finalement")
 
@@ -58,9 +57,7 @@ def mesurer(
 def jeu_de_test() -> tuple[list[str], list[str], list[str], list[float]]:
     """Le jeu de test du TP2, avec les prédictions et les confiances du modèle."""
     df, _ = charger(False)
-    _, x_test, _, y_test = train_test_split(
-        df["review"], df["label"], test_size=0.2, random_state=GRAINE, stratify=df["label"]
-    )
+    _, x_test, _, y_test = decouper(df)
     pipeline = joblib.load(MODELE)
     textes = list(x_test)
     return (textes, list(y_test), list(pipeline.predict(textes)),

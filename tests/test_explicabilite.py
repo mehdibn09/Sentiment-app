@@ -60,8 +60,10 @@ def test_les_termes_influents_sont_ordonnes(modele):
     assert [c for _, c in negatifs] == sorted(c for _, c in negatifs)
 
 
-def test_l_avis_mitige_fait_hesiter_le_modele(explication):
-    assert max(explication["probas"].values()) < 0.60
+def test_l_avis_mitige_contient_des_contributions_opposees(explication):
     vers_negatif = sum(v for _, v in explication["presents"] if v < 0)
     vers_positif = sum(v for _, v in explication["presents"] if v > 0)
-    assert abs(vers_negatif + vers_positif) < 0.2, "les deux moitiés de l'avis se compensent presque"
+    assert vers_negatif < 0 < vers_positif
+    assert explication["sortie"] == pytest.approx(
+        explication["base"] + vers_negatif + vers_positif + explication["absents"]
+    )

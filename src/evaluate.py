@@ -11,10 +11,9 @@ from pathlib import Path
 
 import joblib
 from sklearn.metrics import classification_report, confusion_matrix
-from sklearn.model_selection import train_test_split
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # pour lancer depuis la racine
-from train import GRAINE, MODELE, charger  # mêmes constantes que l'entraînement
+from train import MODELE, charger, decouper  # mêmes constantes que l'entraînement
 
 RACINE = Path(__file__).resolve().parents[1]
 ETIQUETTES = ["negative", "positive"]
@@ -31,9 +30,7 @@ def main() -> int:
 
     df, source = charger(args.allocine)
     # Même découpage que l'entraînement : même graine, mêmes proportions
-    _, X_test, _, y_test = train_test_split(
-        df["review"], df["label"], test_size=0.2, random_state=GRAINE, stratify=df["label"]
-    )
+    _, X_test, _, y_test = decouper(df)
     y_pred = pipeline.predict(X_test)
 
     print(f"Évaluation sur {len(X_test)} avis ({source})\n")

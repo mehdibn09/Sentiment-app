@@ -150,6 +150,11 @@ jobs:
 
   docker:
     runs-on: ubuntu-24.04
+    env:
+      COMPOSE_PROJECT_NAME: sentiment-app
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -158,10 +163,23 @@ jobs:
       - run: python -m pip install -r requirements-api.txt pandas pytest
       - run: python src/make_demo.py && python src/train.py
       - run: cp .env.example .env && python -m pytest -q tests/test_tp6_conformite.py
-      - run: python scripts/smoke_test.py
+      - name: Vérifier l’API et Streamlit sous Docker Compose
+        run: |
+          python scripts/smoke_test.py | tee reception-tp6.txt
+          docker image inspect sentiment-app-api --format '{{.Size}} octets' | tee taille-api-tp6.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: validation-tp6
+          path: |
+            reception-tp6.txt
+            taille-api-tp6.txt
 
   rag:
     runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -170,4 +188,46 @@ jobs:
       - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: python -m pip install -e ".[rag]" pytest
       - run: python -c "from rag.index import Embedder; Embedder()"
-      - run: HF_HUB_OFFLINE=1 python -m pytest -q tests/test_rag.py
+      - name: Tester le RAG et mesurer la recherche documentaire hors ligne
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: |
+          python -m pytest -q tests/test_rag.py
+          python -m rag.ingest | tee index-tp7.txt
+          python -m rag.eval --recherche | tee recherche-tp7.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: validation-recherche-tp7
+          path: |
+            index-tp7.txt
+            recherche-tp7.txt
+
+  mlops:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 15
+    env:
+      MLFLOW_TRACKING_URI: sqlite:///mlflow.db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            requirements-tp5.txt
+      - run: python -m pip install -r requirements-tp5.txt
+      - name: Reproduire le modèle à trois classes et vérifier le cache DVC
+        run: |
+          python src/make_demo.py --tp5
+          dvc repro
+          dvc metrics show
+          dvc repro 2>&1 | tee repro.log
+          grep -F "Data and pipelines are up to date." repro.log
+      - name: Promouvoir le meilleur run et prédire depuis le registre
+        run: |
+          python src/promote.py
+          python src/predict.py --tp5 --registre "Excellent produit, je recommande."

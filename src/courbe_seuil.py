@@ -14,10 +14,9 @@ import sys
 from pathlib import Path
 
 import joblib
-from sklearn.model_selection import train_test_split
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # pour lancer depuis la racine
-from train import GRAINE, METRIQUES, MODELE, charger  # mêmes constantes que l'entraînement
+from train import METRIQUES, MODELE, charger, decouper  # mêmes constantes que l'entraînement
 
 SEUILS = [0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95]
 
@@ -47,9 +46,7 @@ def main() -> int:
 
     df, source = charger(args.allocine)
     # Même découpage que l'entraînement : même graine, mêmes proportions
-    _, x_test, _, y_test = train_test_split(
-        df["review"], df["label"], test_size=0.2, random_state=GRAINE, stratify=df["label"]
-    )
+    _, x_test, _, y_test = decouper(df)
     probabilites = pipeline.predict_proba(x_test)
     scores = probabilites.max(axis=1)
     predits = pipeline.classes_[probabilites.argmax(axis=1)]

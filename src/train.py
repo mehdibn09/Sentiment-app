@@ -43,15 +43,27 @@ def charger(allocine: bool) -> tuple[pd.DataFrame, str]:
     return pd.read_csv(DEMO), "demo"
 
 
+def decouper(df: pd.DataFrame):
+    """Écarte les doublons normalisés avant la séparation stratifiée."""
+    textes = df["review"].str.split().str.join(" ").str.casefold()
+    valides = df.loc[textes.notna() & textes.ne("")].assign(_texte=textes)
+    etiquettes = valides.groupby("_texte")["label"].transform("nunique")
+    uniques = valides.loc[etiquettes.eq(1)].drop_duplicates(subset="_texte")
+    return train_test_split(
+        uniques["review"], uniques["label"], test_size=0.2, random_state=GRAINE,
+        stratify=uniques["label"],
+    )
+
+
 def construire_pipeline() -> Pipeline:
     """Vectoriseur et modèle dans un seul objet : la même transformation
     s'applique forcément à l'entraînement et en production."""
     return Pipeline(
         [
-            ("tfidf", TfidfVectorizer(ngram_range=(1, 2), min_df=2, sublinear_tf=True)),
+            ("tfidf", TfidfVectorizer(ngram_range=(1, 3), min_df=1, sublinear_tf=True)),
             (
                 "clf",
-                LogisticRegression(max_iter=1000, class_weight="balanced", random_state=GRAINE),
+                LogisticRegression(C=4.0, max_iter=1000, class_weight="balanced", random_state=GRAINE),
             ),
         ]
     )
@@ -66,9 +78,7 @@ def main() -> int:
     print(f"Source : {source}, {len(df)} avis ({(df.label == 'negative').sum()} négatifs)")
 
     # Découper AVANT toute transformation : sinon le jeu de test fuite dans l'entraînement
-    X_train, X_test, y_train, y_test = train_test_split(
-        df["review"], df["label"], test_size=0.2, random_state=GRAINE, stratify=df["label"]
-    )
+    X_train, X_test, y_train, y_test = decouper(df)
     print(f"{len(X_train)} avis d'entraînement, {len(X_test)} de test")
 
     pipeline = construire_pipeline()

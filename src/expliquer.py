@@ -16,9 +16,8 @@ import sys
 
 import joblib
 import numpy as np
-from sklearn.model_selection import train_test_split
 
-from train import GRAINE, MODELE, charger
+from train import MODELE, charger, decouper
 
 AVIS_PAR_DEFAUT = (
     "Taille trop petite et retour payant au déballage, sauf que ensuite produit conforme "
@@ -39,9 +38,7 @@ def mots_influents(pipeline, n: int = 8) -> tuple[list[tuple[str, float]], list[
 def avis_de_reference() -> list[str]:
     """Les avis d'entraînement, découpés exactement comme dans train.py."""
     df, _ = charger(False)
-    x_train, _, _, _ = train_test_split(
-        df["review"], df["label"], test_size=0.2, random_state=GRAINE, stratify=df["label"]
-    )
+    x_train, _, _, _ = decouper(df)
     return list(x_train)
 
 

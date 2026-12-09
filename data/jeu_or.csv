@@ -12,7 +12,7 @@ Colis reçu rapidement et en parfait état,POSITIVE,,
 Livraison rapide mais article non fonctionnel,NEGATIVE,mitigé,"mitigé : « rapide » et « non fonctionnel » se compensent, le modèle conclut positif"
 Je ne regrette pas du tout mon choix,POSITIVE,négation,
 "Top, le livreur a jeté le colis par-dessus le portail",NEGATIVE,ironie,
-"Moyen, sans plus",NEGATIVE,mitigé,
+"Moyen, sans plus",NEGATIVE,mitigé,avis bref et nuancé classé positif depuis le réentraînement
 "Expédition éclair, article de qualité",POSITIVE,,
 "Impossible de joindre le support, une honte",NEGATIVE,,
 Pas mécontent du tout de cette acquisition,POSITIVE,négation,"négation : « mécontent » est lu comme négatif, « pas » est ignoré"

@@ -63,7 +63,7 @@ flowchart LR
     RAG --> Ollama["Ollama · Qwen2.5"]
 ```
 
-- **Classifier les avis.** Le pipeline scikit-learn assemble une vectorisation TF-IDF par unigrammes et bigrammes et une régression logistique équilibrée. L’API charge le modèle entraîné au démarrage.
+- **Classifier les avis.** Le pipeline scikit-learn assemble une vectorisation TF-IDF avec des n-grammes de un à trois mots et une régression logistique équilibrée. L’API charge le modèle entraîné au démarrage.
 - **Interroger le corpus.** Granite encode les passages et les questions. ChromaDB retrouve les passages proches. Ollama génère une réponse structurée à partir du contexte, puis le pipeline vérifie que les extraits cités figurent dans les passages retrouvés. Il peut s’abstenir lorsque les sources sont insuffisantes.
 - **Reproduire les expériences.** Le parcours MLOps utilise DVC et MLflow pour un modèle à trois classes (`positif`, `negatif`, `neutre`). L’API principale utilise le modèle binaire avec abstention. [Guide MLOps](TP5-MLOPS.md)
 
@@ -124,13 +124,13 @@ Les routes documentaires nécessitent `RAG_ENABLED=1`. On peut essayer la classi
 
 ## Évaluation et limites
 
-Le modèle de démonstration utilise **290 avis synthétiques**, dont 232 pour l’entraînement et 58 pour le test. La séparation est stratifiée et utilise la graine 42. Les résultats ci-dessous proviennent du jeu de test de démonstration. [Mesures versionnées](models/metrics.json) · [Fiche modèle](docs/fiche-modele.md)
+Le modèle de démonstration utilise **192 avis synthétiques distincts** après déduplication des 290 avis générés. La séparation stratifiée (graine 42) réserve 153 avis à l’entraînement et 39 au test. Les réglages sont choisis par validation croisée sur l’entraînement. Les résultats ci-dessous proviennent du jeu de test de démonstration. [Mesures versionnées](models/metrics.json) · [Fiche modèle](docs/fiche-modele.md)
 
 | Indicateur | Valeur |
 | --- | ---: |
-| F1 macro | 0,879 |
-| Exactitude | 87,93 % |
-| Rappel de la classe négative | 93,1 % |
+| F1 macro | 0,9229 |
+| Exactitude | 92,31 % |
+| Rappel de la classe négative | 100 % (19 sur 19) |
 
 Le jeu synthétique peut surestimer les performances sur des avis réels. L’audit montre une baisse d’exactitude sur les avis qui contiennent un retournement, comme « bon produit, mais livraison décevante ». Le score de confiance reste non calibré. Le projet fournit des scripts d’explicabilité et d’audit des biais pour examiner ces erreurs. [Fiche modèle](docs/fiche-modele.md) · [Explicabilité](src/expliquer.py) · [Audit](src/biais.py)
 

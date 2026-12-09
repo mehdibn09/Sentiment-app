@@ -60,4 +60,4 @@ def test_le_fichier_d_exemple_a_travers_l_api():
     assert graphiques.repartition(reponses)["avis"].to_dict() == {
         "positif": 3, "négatif": 2, "à vérifier": 1, "refus ou erreur": 0}
     assert graphiques.histogramme_confiances(reponses)["avis"].to_dict() == {
-        "50-60 %": 1, "60-70 %": 0, "70-80 %": 2, "80-90 %": 3, "90-100 %": 0}
+        "50-60 %": 1, "60-70 %": 0, "70-80 %": 2, "80-90 %": 1, "90-100 %": 2}

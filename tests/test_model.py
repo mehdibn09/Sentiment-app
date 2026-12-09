@@ -57,3 +57,22 @@ def test_format_de_sortie(predicteur):
     assert 0.0 <= sortie["score"] <= 1.0
     with pytest.raises(ValueError):
         predicteur("   ")
+
+def test_decoupage_sans_fuite_par_doublon():
+    import pandas as pd
+
+    from train import decouper
+
+    corpus = pd.DataFrame({
+        "review": [
+            "Commande arrivée", " COMMANDE  ARRIVÉE ", "Service rapide",
+            "Emballage solide", "Tout fonctionne", "Article cassé",
+            "ARTICLE CASSÉ", "Retour coûteux", "Colis perdu", "Livraison lente",
+            "Avis ambigu", "AVIS AMBIGU",
+        ],
+        "label": ["positive"] * 5 + ["negative"] * 5 + ["positive", "negative"],
+    })
+    train, test, _, _ = decouper(corpus)
+    normalises = [" ".join(texte.casefold().split()) for texte in [*train, *test]]
+    assert len(normalises) == len(set(normalises)) == 8
+    assert "avis ambigu" not in normalises

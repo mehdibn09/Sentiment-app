@@ -51,4 +51,4 @@ Le jeu contient les 15 questions du kit et deux cas supplémentaires portant sur
 
 ## Vérifications exécutées
 
-Six tests fournis du TP7 vérifient les schémas, le découpage et le nettoyage sans encoder les documents. Les deux tests supplémentaires du contrat HTTP utilisent un moteur simulé pour vérifier les modes activé et désactivé. Les neuf tests du kit utilisant Granite restent à exécuter avec les poids disponibles. Les mesures de génération nécessitent Ollama.
+Six tests fournis du TP7 vérifient les schémas, le découpage et le nettoyage sans encoder les documents. Les deux tests supplémentaires du contrat HTTP utilisent un moteur simulé pour vérifier les modes activé et désactivé. Le job RAG de GitHub Actions exécute les tests avec les poids Granite et conserve les statistiques d’indexation et de recherche dans l’artefact `validation-recherche-tp7`. Les mesures de génération nécessitent un serveur Ollama avec le modèle Qwen2.5 téléchargé. [GitHub Actions](https://github.com/mehdibn09/Sentiment-app/actions/workflows/ci.yml)

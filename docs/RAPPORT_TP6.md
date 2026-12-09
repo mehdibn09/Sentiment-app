@@ -22,7 +22,7 @@ Remplissez ce fichier au fil du TP (contrôles T3 à T12). Les valeurs servent �
 
 ## 2. Test de réception
 
-Le moteur Docker est absent du poste de préparation. Le contrôle de réception reste à exécuter avec `python scripts/smoke_test.py`. Conserver sa sortie et les mesures de construction sur la même machine.
+Le job Docker de GitHub Actions lance le test de réception, vérifie la configuration Compose et conserve les sorties dans l’artefact `validation-tp6`. La comparaison des contextes v1, des temps à froid et de la réutilisation du cache doit être reproduite dans les mêmes conditions. [GitHub Actions](https://github.com/mehdibn09/Sentiment-app/actions/workflows/ci.yml)
 
 ## 3. Réponses aux questions
 
