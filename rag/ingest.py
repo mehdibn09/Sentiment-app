@@ -11,11 +11,13 @@ import os
 import re
 import sys
 from pathlib import Path
+from threading import Lock
 
 from rag.chunking import decouper
+from rag.corpus import CORPUS_DIR
 from rag.index import Embedder, ajouter, get_collection
 
-CORPUS_DIR = Path("data/corpus")
+VERROU_INDEX = Lock()
 TP_DANS_NOM = re.compile(r"(TP\d+)", re.IGNORECASE)
 
 
@@ -32,14 +34,26 @@ def nettoyer(texte: str) -> str:
 
 
 def ingerer(corpus_dir: Path = CORPUS_DIR, col=None, emb: Embedder | None = None) -> dict[str, dict]:
+    """Synchronise l'index avec le dossier, y compris les documents retirés."""
+    if not Path(corpus_dir).is_dir():
+        raise FileNotFoundError(corpus_dir)
     emb = emb or Embedder()
     col = col if col is not None else get_collection()
     bilan: dict[str, dict] = {}
-    for f in sorted(Path(corpus_dir).glob("*.md")):
-        chunks = decouper(nettoyer(f.read_text(encoding="utf-8")), source=f.name, tp=tp_depuis_nom(f.name))
-        col.delete(where={"source": f.name})          # un fichier modifié ne laisse pas d'anciens chunks
-        n = ajouter(col, emb, chunks)
-        bilan[f.name] = {"chunks": n, "tronques": emb.trop_longs([c.texte for c in chunks])}
+    with VERROU_INDEX:
+        anciens = set(col.get(include=[])["ids"])
+        actifs: set[str] = set()
+        for f in sorted(Path(corpus_dir).glob("*.md")):
+            chunks = decouper(
+                nettoyer(f.read_text(encoding="utf-8-sig")), source=f.name, tp=tp_depuis_nom(f.name)
+            )
+            tronques = emb.trop_longs([c.texte for c in chunks])
+            n = ajouter(col, emb, chunks)
+            actifs.update(c.metadata["chunk_id"] for c in chunks)
+            bilan[f.name] = {"chunks": n, "tronques": tronques}
+        obsoletes = anciens - actifs
+        if obsoletes:
+            col.delete(ids=sorted(obsoletes))
     return bilan
 
 

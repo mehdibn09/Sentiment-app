@@ -4,7 +4,7 @@ Mehdi Benjelloun · G2
 
 ## 1. Préparer le modèle de sentiment
 
-Extraire le ZIP. Ouvrir PowerShell dans le dossier contenant ce document. Installer Python 3.11 et démarrer Docker Desktop en mode conteneurs Linux.
+Après avoir cloné ou extrait le dépôt, ouvrir PowerShell dans le dossier contenant ce document. Installer Python 3.11 et démarrer Docker Desktop en mode conteneurs Linux.
 
 ```powershell
 py -3.11 -m venv .venv
@@ -22,7 +22,7 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 docker compose up --build --wait
 ```
 
-Ouvrir [Streamlit](http://localhost:8501) et [la documentation FastAPI](http://localhost:8000/docs). Dans Streamlit, analyser « Livraison rapide, produit conforme, très satisfait ». Le backend accepte aussi les avis en lot via le client Streamlit. Le profil de suivi démarre avec `docker compose --profile tracking up -d`.
+Ouvrir [Streamlit](http://localhost:8501) et [la documentation FastAPI](http://localhost:8000/docs). Dans Streamlit, analyser « Livraison rapide, produit conforme, très satisfait ». Le backend accepte aussi les avis en lot via le client Streamlit. Pour démarrer le suivi, lancer `docker compose --profile tracking up -d mlflow`. Le volume nommé `suivi` conserve les données après `docker compose down`.
 
 Pour exécuter les neuf contrôles de réception et arrêter la pile à la fin, lancer la commande suivante.
 
@@ -51,12 +51,25 @@ $env:MODEL_PATH = (Resolve-Path models/sentiment.joblib).Path
 Dans un deuxième terminal à la racine, lancer l’interface connectée à cette API.
 
 ```powershell
-.\.venv\Scripts\python.exe -m streamlit run ui/app.py
+.\.venv\Scripts\python.exe -m streamlit run ui/rag_app.py --server.address 127.0.0.1 --server.port 8502
 ```
 
-Ouvrir l’onglet **Documents du cours** ou interroger `POST /v1/rag/ask` dans Swagger. Exemple de corps JSON : `{"question":"Quel service Compose héberge le classifieur ?","k":4}`. Le serveur peut s’abstenir si les passages retrouvés sont insuffisants.
+Ouvrir [l’interface TP7](http://127.0.0.1:8502) ou interroger `POST /v1/rag/ask` dans Swagger. Exemple de corps JSON : `{"question":"Quel service Compose héberge le classifieur ?","k":4}`. Le serveur peut s’abstenir si les passages retrouvés sont insuffisants.
 
-## 4. Reproduire les évaluations
+## 4. Gérer le corpus et tester le TP7
+
+L’onglet **Corpus** de l’interface dédiée permet d’ajouter ou de remplacer un fichier `.md`, de retirer un document et de synchroniser l’index auprès de l’API locale. Le contrôle du seuil utilise uniquement la recherche vectorielle.
+
+Avec l’environnement virtuel activé et l’API arrêtée, le script PowerShell permet aussi d’ajouter un document et de réindexer. Indiquer `-Remplacer` pour une mise à jour et `-Retirer "TP7_notes.md"` pour retirer un document.
+
+```powershell
+.\ajouter_document.ps1 -Fichier "C:\cours\TP7_notes.md"
+python scripts/t5_recherche.py "Comment télécharger le modèle de langage ?" TP7
+```
+
+Redémarrer l’API après une modification faite hors interface. Quand l’API est prête, vérifier l’interface et l’index avec `python scripts/tester_rag_app.py --sans-llm`. Omettre `--sans-llm` pour tester aussi la génération.
+
+## 5. Reproduire les évaluations
 
 Dans le terminal de mesure, après téléchargement des poids, exécuter les commandes suivantes. Garder Ollama actif pour l’évaluation complète.
 

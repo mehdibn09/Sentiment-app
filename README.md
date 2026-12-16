@@ -69,6 +69,8 @@ flowchart LR
 
 ## Installation et démarrage
 
+Les documents du 16 décembre sont archivés avec les [prérequis du TP7](docs/consignes/decembre/TP7_prerequis.md) et la [synthèse TP6/TP7](docs/consignes/decembre/TP6_TP7_synthese.md). Les commandes ci-dessous utilisent les chemins et les réglages de Sentiment-app. Les rapports contiennent les mesures de ce dépôt.
+
 ### Analyse de sentiment avec Docker Compose
 
 Sous Windows, prévoir **Git, Python 3.11 et Docker Desktop** en mode conteneurs Linux. Depuis PowerShell :
@@ -104,7 +106,15 @@ $env:MODEL_PATH = (Resolve-Path models/sentiment.joblib).Path
 .\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Dans un second terminal PowerShell à la racine, lancer `.\.venv\Scripts\python.exe -m streamlit run ui/app.py`. Dans **Documents du cours**, essayer « Quel service Compose héberge le classifieur ? ». Les paramètres d’Ollama, de l’index et du seuil de pertinence sont documentés dans [le modèle de configuration RAG](.env.rag.example).
+Dans un second terminal PowerShell à la racine, lancer l’interface dédiée au TP7.
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run ui/rag_app.py --server.address 127.0.0.1 --server.port 8502
+```
+
+Sur [localhost:8502](http://127.0.0.1:8502), l’onglet **Interroger** affiche la réponse ou l’abstention, les citations vérifiées et les scores de recherche. L’onglet **Corpus** permet de gérer les fichiers Markdown, de synchroniser l’index et de comparer le seuil aux scores mesurés. L’interface générale `ui/app.py` propose toujours l’onglet **Documents du cours**.
+
+Le seuil par défaut de ce dépôt est `0.60`. Le relevé de référence donne un score minimal de `0.59` pour les questions du cours et un score maximal de `0.74` hors corpus. La valeur `0.65` dans la synthèse correspond à une autre mesure. [Configuration RAG](.env.rag.example) · [Rapport TP7](docs/RAPPORT_TP7.md)
 
 ## API
 
@@ -112,6 +122,7 @@ Dans un second terminal PowerShell à la racine, lancer `.\.venv\Scripts\python.
 | --- | --- | --- |
 | GET | `/health` | État de l’API et du modèle |
 | POST | `/predict` | Étiquette et confiance pour un avis |
+| GET | `/v1/rag/evaluation` | Mesures de recherche et seuil actif, sans génération |
 | GET | `/v1/rag/stats` | Taille de l’index et modèle de génération |
 | POST | `/v1/rag/ingest` | Indexation du corpus Markdown |
 | POST | `/v1/rag/ask` | Réponse, citations et passages retrouvés |

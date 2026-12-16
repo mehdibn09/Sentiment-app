@@ -52,3 +52,13 @@ def stats(request: Request) -> dict:
     col = rag.retriever.col
     return {"collection": col.name, "chunks": col.count(), "modele_llm": rag.llm.config.model,
             "local": rag.llm.config.is_local}
+
+
+@router.get("/evaluation")
+def evaluation(request: Request) -> dict:
+    """Mesure la recherche et compare les scores au seuil en service."""
+    rag = pipeline(request)
+    from rag.eval import charger, evaluer_recherche
+    from rag.generate import SEUIL_PERTINENCE
+
+    return {**evaluer_recherche(rag.retriever, charger()), "seuil": SEUIL_PERTINENCE}

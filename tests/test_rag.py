@@ -186,3 +186,19 @@ def test_pas_de_sortie_reseau(monkeypatch, retriever):
     pipeline.ask("Comment lance-t-on l'interface MLflow ?")
     assert connexions, "le client n'a tenté aucune connexion : l'espion est mal placé"
     assert set(connexions) <= {"127.0.0.1", "::1"}, connexions
+
+
+def test_reindexation_retire_les_documents_et_passages_obsoletes(tmp_path, retriever):
+    col = chromadb.PersistentClient(path=str(tmp_path / "index")).get_or_create_collection("retrait")
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    document = corpus / "TP6.md"
+    autre = corpus / "TP5.md"
+    document.write_text(DOC_DOCKER, encoding="utf-8")
+    autre.write_text(DOC_MLFLOW, encoding="utf-8")
+    ingerer(corpus, col=col, emb=retriever.emb)
+    assert col.count() > 2
+    autre.unlink()
+    document.write_text("# Docker\nUn seul passage.", encoding="utf-8")
+    ingerer(corpus, col=col, emb=retriever.emb)
+    assert col.get()["ids"] == ["TP6.md#0"]

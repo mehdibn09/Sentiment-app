@@ -7,6 +7,12 @@ __pycache__
 *.pyc
 models
 data
+tests
+docs
+*.md
+etapes
+Dockerfile*
+docker-compose*.yml
 .dvc
 mlruns
 mlartifacts

@@ -186,7 +186,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - run: python -m pip install -e ".[rag]" pytest
+      - run: python -m pip install -e ".[rag,ui]" pytest
       - run: python -c "from rag.index import Embedder; Embedder()"
       - name: Tester le RAG et mesurer la recherche documentaire hors ligne
         env:
@@ -195,6 +195,19 @@ jobs:
           python -m pytest -q tests/test_rag.py
           python -m rag.ingest | tee index-tp7.txt
           python -m rag.eval --recherche | tee recherche-tp7.txt
+          python scripts/t5_recherche.py "Comment installer Python ?" TP7
+      - name: Vérifier l’interface dédiée avec l’API RAG
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: |
+          python -m uvicorn api.rag_main:app --host 127.0.0.1 --port 18580 > api-tp7.log 2>&1 &
+          serveur=$!
+          trap 'kill "$serveur" 2>/dev/null || true' EXIT
+          for _ in {1..30}; do
+            if curl -fsS http://127.0.0.1:18580/health; then break; fi
+            sleep 2
+          done
+          python scripts/tester_rag_app.py --api http://127.0.0.1:18580 --sans-llm
       - uses: actions/upload-artifact@v4
         with:
           name: validation-recherche-tp7
