@@ -58,5 +58,5 @@ version = { attr = "sentiment_app.__version__" }
 
 # Le contrôle mypy de l'API peut tourner sans installer la pile d'inférence facultative.
 [[tool.mypy.overrides]]
-module = ["rag.generate", "rag.ingest"]
+module = ["rag.generate", "rag.ingest", "rag.eval"]
 follow_imports = "skip"
